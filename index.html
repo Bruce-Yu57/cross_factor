@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>國中十字交乘法練習（完全無提示版）</title>
+<style>
+  body {font-family:-apple-system,"Microsoft JhengHei",sans-serif;margin:0;padding:20px;background:#f3f8ff;min-height:100vh;}
+  h1 {text-align:center;color:#1565c0;margin:10px;}
+  .subtitle {text-align:center;color:#555;margin-bottom:25px;font-size:17px;}
+  .container {max-width:900px;margin:0 auto;}
+  .question {background:white;border-radius:16px;padding:25px;margin:20px 0;box-shadow:0 8px 25px rgba(0,0,0,0.12);}
+  .level {font-size:19px;font-weight:bold;color:#444;margin-bottom:15px;}
+  .expr {font-size:32px;text-align:center;margin:25px 0;font-weight:bold;color:#1a237e;}
+  table {margin:30px auto;border-collapse:collapse;background:#fffde7;}
+  td {border:3px solid #333;width:100px;height:80px;text-align:center;font-size:28px;font-weight:bold;}
+  .empty {color:#ccc;font-style:italic;}
+  .inputs {display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;margin:30px 0;}
+  .inputs input {width:160px;height:60px;font-size:28px;text-align:center;border:3px solid #555;border-radius:12px;}
+  .answer {text-align:center;font-size:29px;min-height:50px;font-weight:bold;margin-top:15px;}
+  .correct {color:#2e7d32;}
+  .wrong {color:#c62828;}
+  .btns {display:flex;justify-content:center;gap:25px;flex-wrap:wrap;margin:50px 0;}
+  button {padding:16px 35px;font-size:23px;border:none;border-radius:14px;color:white;cursor:pointer;min-width:170px;box-shadow:0 4px 12px rgba(0,0,0,0.2);}
+  .new {background:#1976d2;}
+  .repeat {background:#f57c00;}
+  .check {background:#388e3c;}
+  footer {text-align:center;color:#777;margin-top:60px;font-size:15px;}
+</style>
+</head>
+<body>
+<h1>國中十字交乘法練習</h1>
+<p class="subtitle">每次 3 題：簡單 → 中等 → 困難（常數項 ≤ 50，完全無提示）</p>
+
+<div class="container" id="app">
+  <div v-for="(q, idx) in questions" :key="idx" class="question">
+    <div class="level">第 {{idx+1}} 題 【{{['簡單','中等','困難'][idx]}}】</div>
+    <div class="expr">{{q.expr}}</div>
+
+    <table>
+      <tr><td>1</td><td class="empty">?</td></tr>
+      <tr><td class="empty">?</td><td class="empty">?</td></tr>
+    </table>
+
+    <div class="inputs">
+      <input v-model="q.ans1" placeholder="例：x+6" autocomplete="off">
+      <span style="font-size:45px;">×</span>
+      <input v-model="q.ans2" placeholder="例：x-4" autocomplete="off">
+    </div>
+
+    <div class="answer" :class="q.result">{{q.feedback}}</div>
+  </div>
+
+  <div class="btns">
+    <button class="new" @click="newQuestions">出新題</button>
+    <button class="repeat" @click="repeatQuestions">重複剛剛題目</button>
+    <button class="check" @click="checkAnswers">批改答案</button>
+  </div>
+</div>
+
+<footer>
+  國中數學‧十字交乘法專用練習｜常數項 ≤ 50｜iPad 團體使用超順
+</footer>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script>
+const { createApp } = Vue;
+createApp({
+  data() { return { questions: [], lastQuestions: null }; },
+  methods: {
+    generateQuestion(level) {
+      const pairs = [
+        [2,3],[2,4],[2,5],[2,6],[3,4],[3,5],[3,6],[4,5],[4,6],[5,6],[2,7],[2,8],[3,7],[4,7],[5,7],[2,9],[3,8],[5,8],[6,7],[2,10],[3,10],[4,8],[5,9],[6,8],[7,7],[2,11],[2,12],[3,11],[4,9],[5,10],[6,9],[7,8]
+      ];
+      let idx = Math.floor(Math.random() * (level===0?12 : level===1?23 : pairs.length));
+      let [p, q] = pairs[idx];
+
+      if (Math.random() < (level===2?0.7 : level===1?0.5 : 0.3)) p = -p;
+      if (Math.random() < (level===2?0.8 : level===1?0.6 : 0.35)) q = -q;
+
+      const b = p + q;
+      const d = p * q;
+      const expr = `x² ${b>=0?'+'+b:b}x ${d>=0?'+'+d:d}`;
+
+      const f1 = p>=0 ? `x+${p}` : `x${p}`;
+      const f2 = q>=0 ? `x+${q}` : `x${q}`;
+      const correct = [
+        `(${f1})(${f2})`,`(${f2})(${f1})`,
+        `(${f1})(x${q>=0?'+'+q:q})`,`(x${p>=0?'+'+p:p})(${f2})`
+      ];
+
+      return { expr, p, q, correct, ans1:'', ans2:'', feedback:'', result:'' };
+    },
+    newQuestions() {
+      this.lastQuestions = JSON.parse(JSON.stringify(this.questions));
+      this.questions = [0,1,2].map(l => this.generateQuestion(l));
+      this.clear();
+    },
+    repeatQuestions() {
+      if (this.lastQuestions && this.lastQuestions.length) {
+        this.questions = JSON.parse(JSON.stringify(this.lastQuestions));
+        this.clear();
+      } else alert("還沒有上一組題目喔～");
+    },
+    clear() {
+      this.questions.forEach(q => { q.ans1 = q.ans2 = ''; q.feedback = ''; q.result = ''; });
+    },
+    checkAnswers() {
+      this.questions.forEach(q => {
+        const a1 = q.ans1.trim().replace(/\s/g,'').toLowerCase();
+        const a2 = q.ans2.trim().replace(/\s/g,'').toLowerCase();
+        const input = a1 + a2;
+        const rev = a2 + a1;
+
+        if (q.correct.some(c => c.replace(/\s/g,'').toLowerCase() === input || c.replace(/\s/g,'').toLowerCase() === rev)) {
+          q.result = 'correct';
+          q.feedback = '正確！太棒了！';
+        } else {
+          q.result = 'wrong';
+          const s1 = q.p >= 0 ? `(x+${q.p})` : `(x${q.p})`;
+          const s2 = q.q >= 0 ? `(x+${q.q})` : `(x${q.q})`;
+          q.feedback = `正確答案：${s1}${s2}　或　${s2}${s1}`;
+        }
+      });
+    }
+  },
+  mounted() { this.newQuestions(); }
+}).mount('#app');
+</script>
+</body>
+</html>
